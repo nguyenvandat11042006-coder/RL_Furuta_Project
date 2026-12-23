@@ -1,0 +1,109 @@
+<?xml version="1.0"?>
+<!-- Tệp: C:\RL_Furuta_Project\rotary-inverted-pendulum\model\furuta_isaac.urdf -->
+<!-- ĐÃ ĐỒNG BỘ 100% VỚI sysid_params.json & pendulum_env.py CỦA CON LẮC THỰC TẾ -->
+<robot name="furuta_pendulum">
+
+  <material name="enclosure">
+    <color rgba="0.25 0.25 0.28 1"/>
+  </material>
+  <material name="arm_blue">
+    <color rgba="0.4 0.6 0.8 1"/>
+  </material>
+  <material name="pendulum_red">
+    <color rgba="0.85 0.3 0.3 1"/>
+  </material>
+
+  <!-- 1. KHÂU ĐẾ (BASE) - Khóa cố định (fix_base=True) -->
+  <link name="base">
+    <inertial>
+      <origin xyz="0 0 0.035" rpy="0 0 0"/>
+      <mass value="0.350"/>
+      <inertia ixx="0.0005" ixy="0" ixz="0" iyy="0.0005" iyz="0" izz="0.0005"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/base.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="enclosure"/>
+    </visual>
+  </link>
+
+  <!-- 2. KHÂU NẮP HỘP (LID) - Nối cứng với Base -->
+  <link name="lid">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.030"/>
+      <inertia ixx="0.00002" ixy="0" ixz="0" iyy="0.00002" iyz="0" izz="0.00003"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/lid.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="enclosure"/>
+    </visual>
+  </link>
+
+  <!-- 3. KHÂU CÁNH TAY QUAY (ARM) - Đồng bộ theo pendulum_env.py -->
+  <!-- ARM_MASS_KG = 0.030, ARM_LENGTH_M = 0.065, ARM_COM_M = 0.035, arm_I = 1.05625e-5 -->
+  <link name="arm">
+    <inertial>
+      <origin xyz="0.035 0 0.011" rpy="0 0 0"/>
+      <mass value="0.030"/>
+      <inertia ixx="0.00000100" ixy="0" ixz="0" iyy="0.0000105625" iyz="0" izz="0.0000105625"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/arm.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="arm_blue"/>
+    </visual>
+  </link>
+
+  <!-- 4. KHÂU THANH CON LẮC (PENDULUM) - Đồng bộ theo sysid_params.json -->
+  <!-- m = 0.014 kg, d = 0.051 m, I_pivot_measured = 4.468763e-5 => I_com_swing = 8.27363e-6 -->
+  <link name="pendulum">
+    <inertial>
+      <origin xyz="0 0 -0.051" rpy="0 0 0"/>
+      <mass value="0.014"/>
+      <inertia ixx="0.00000827363" ixy="0" ixz="0" iyy="0.00000827363" iyz="0" izz="0.00000010"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="3.14159265 0 -1.183254633"/>
+      <geometry>
+        <mesh filename="meshes/pendulum.stl" scale="0.001 0.001 0.001"/>
+      </geometry>
+      <material name="pendulum_red"/>
+    </visual>
+  </link>
+
+  <!-- KHỚP 1: Nối cứng Base và Lid -->
+  <joint name="base_to_lid" type="fixed">
+    <parent link="base"/>
+    <child link="lid"/>
+    <origin xyz="0 0 0.070" rpy="0 0 0"/>
+  </joint>
+
+  <!-- KHỚP 2 (CHỦ ĐỘNG - STEPPER MOTOR): Quay quanh trục Z, giới hạn ±135 độ -->
+  <joint name="base_to_arm" type="revolute">
+    <parent link="base"/>
+    <child link="arm"/>
+    <origin xyz="0 0 0.075" rpy="0 0 -1.57079633"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-2.35619449" upper="2.35619449" effort="0.4" velocity="10.0"/>
+    <dynamics damping="0.0001" friction="0.0"/>
+  </joint>
+
+  <!-- KHỚP 3 (BỊ ĐỘNG - CON LẮC): Đặt tại x = 0.065 m (ARM_LENGTH_M), quay tự do quanh trục X -->
+  <joint name="arm_to_pendulum" type="continuous">
+    <parent link="arm"/>
+    <child link="pendulum"/>
+    <origin xyz="0.064 0 0.014" rpy="0 0 0"/>
+    <axis xyz="1 0 0"/>
+    <!-- Ma sát vòng bi thực nghiệm từ sysid_params.json -->
+    <dynamics damping="0.0000095742" friction="0.0000293118"/>
+  </joint>
+
+</robot>
